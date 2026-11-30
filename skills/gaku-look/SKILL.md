@@ -20,13 +20,13 @@ These are DaVinci Resolve grade files. They hold every node, wheel, curve and ef
 
 - **Footage:** built for iPhone Apple Log (or Apple Log 2) from the Blackmagic Camera app, ProRes HQ, ideally shot +1.7 to +2 stops overexposed. Other cameras and formats: see section 0.
 - **DaVinci Resolve:** the free version works. Resolve 20 or newer.
-- **LUT (important):** node 07 uses the Daylight LUT from Gaku Lange's LUT pack. It is a paid product sold in Gaku's own store and is not included here. The final look depends on it. The grade files point to it at `LUT/Ultimate LUT Pack/Creative LUTs/Daylight.cube` inside Resolve's LUT folder. Before grading, check whether the user has it there. If they don't, tell them clearly that the result won't match without it and that they can buy it from Gaku, then continue: node 07 will simply do nothing. Never substitute another LUT and present it as this look.
+- **LUT (important):** node 07 uses the Daylight LUT from Gaku Lange's LUT pack. It is a paid product sold in Gaku's own store and is not included here. The final look depends on it. The grade files point to it at `LUT/Ultimate LUT Pack/Creative LUTs/Daylight.cube` inside Resolve's LUT folder. Before grading, check whether the user has it there. If they don't, tell them clearly that the result won't match without it and that they can buy it from Gaku, then continue: the grade still applies with all 10 nodes, and node 07 simply does nothing. Tested without the LUT: the picture comes out about 16/255 off, mainly less green and less rich. Never substitute another LUT and present it as this look.
 
 ## 0. Check the footage first
 
 This look was built and tested on iPhone Apple Log. Before grading, inspect every clip (`ffprobe`, the clip's metadata, and Resolve's Clip Attributes) and adapt:
 
-- **iPhone Apple Log or Apple Log 2:** use everything below as written.
+- **iPhone Apple Log or Apple Log 2:** use everything below as written. The grade files are set up for this and nothing else: node 06's Color Space Transform expects Apple Wide Gamut and Apple Log.
 - **Another camera shooting log** (Sony S-Log3, Canon C-Log, Panasonic V-Log, DJI D-Log, Fujifilm F-Log, Blackmagic Film and others): set node 06's CST input to that camera's own color space and gamma. Never leave Apple Log on non-Apple footage. Then treat nodes 01 to 05 as starting points, because each log curve sits differently. Adjust node 01 until the exposure looks right, then check the rest by eye on an exported still.
 - **Footage that isn't log** (normal iPhone video, HDR/HLG, Rec.709): tell the user this look is designed for log footage. For Rec.709, turn off the CST on node 06. For HDR/HLG, set the CST input to Rec.2100 HLG. Expect a weaker result, and recommend shooting in log next time.
 - **Clips that import untagged:** Blackmagic Camera clips sometimes show up as plain Rec.709. Trust the real recording format from the metadata, not the label.
@@ -58,7 +58,7 @@ item:GetNodeGraph():ApplyGradeFromDRX("/full/path/to/grades/gaku-land.drx", 0)
 
 On free Resolve, run this from a script started in Workspace > Scripts (external scripting is Studio only).
 
-**By hand:** Color page > open the Gallery > right-click in the stills area > **Import** > choose the `.drx` file. Then select the clips, right-click the still > **Apply Grade**.
+**By hand (tested):** Color page > open the Gallery (top left) > right-click the empty stills area > **Import** > choose the `.drx` file > Import. A still appears with a black thumbnail, which is normal: the file holds the grade, not a picture. Then select the clips, right-click the still > **Apply Grade**.
 
 After applying, every clip should show 10 nodes: Exposure, Color, HSV, ColorSlice, Curves, CST, LUT, Halation, Blur, DCTL.
 
@@ -120,7 +120,7 @@ UI basics for building by hand: Option-S adds a serial node. Right-click a node 
 | 03 | HSV | Node color space **HSV**, channels 1 and 3 off (only channel 2). Gain Y, R, G, B all **1.11** |
 | 04 | ColorSlice | Skin: density **0.03**, sat **0.95**. Yellow: density **-0.20**, sat **1.08**. Green: density **-0.25**, sat **1.15**. Cyan: sat **1.19**. Blue: sat **1.19**, hue **-0.328**. Red and Magenta untouched |
 | 05 | Curves | Custom curve, all channels linked, 8 points (below). Log wheels: Shadow **-0.03**, Midtone **+0.08**, Highlight **-0.10**, all channels |
-| 06 | CST | Color Space Transform effect. Input color space **Apple Wide Gamut**, input gamma **Apple Log**. Output color space **Rec.709**, output gamma **Rec.709-A** |
+| 06 | CST | Color Space Transform effect. Input color space **Apple Wide Gamut**, input gamma **Apple Log**. Output color space **Rec.709**, output gamma **Rec.709-A**. iPhone only: on any other camera, change the input to that camera's color space and gamma |
 | 07 | LUT | **Daylight** from Gaku's pack |
 | 08 | Halation | Blur palette with the radius unlinked: red and blue higher than green (stored as 1.74 / 0.98 / 1.74). Composite mode **Screen**. Custom curve that keeps only the highlights (below) |
 | 09 | Blur | Radial Blur effect, strength **0.20**. Circle window, inverted, soft edge, centered |
