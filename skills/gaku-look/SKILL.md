@@ -26,7 +26,7 @@ These are DaVinci Resolve grade files. They hold every node, wheel, curve and ef
 
 This look was built and tested on iPhone Apple Log. Before grading, inspect every clip (`ffprobe`, the clip's metadata, and Resolve's Clip Attributes) and adapt:
 
-- **iPhone Apple Log or Apple Log 2:** use everything below as written. The grade files are set up for this and nothing else: node 06's Color Space Transform expects Apple Wide Gamut and Apple Log.
+- **iPhone Apple Log or Apple Log 2:** use everything below as written. The grade files are set up for this and nothing else: node 06's Color Space Transform expects Apple Wide Gamut and Apple Log. That is correct for Apple Log 2 clips too (the grade was built on Apple Log 2 footage), so leave node 06 alone. By script, `mediaPoolItem:GetClipProperty("Input Color Space")` shows the clip's tag.
 - **Another camera shooting log** (Sony S-Log3, Canon C-Log, Panasonic V-Log, DJI D-Log, Fujifilm F-Log, Blackmagic Film and others): set node 06's CST input to that camera's own color space and gamma. Never leave Apple Log on non-Apple footage. Then treat nodes 01 to 05 as starting points, because each log curve sits differently. Adjust node 01 until the exposure looks right, then check the rest by eye on an exported still.
 - **Footage that isn't log** (normal iPhone video, HDR/HLG, Rec.709): tell the user this look is designed for log footage. For Rec.709, turn off the CST on node 06. For HDR/HLG, set the CST input to Rec.2100 HLG. Expect a weaker result, and recommend shooting in log next time.
 - **Clips that import untagged:** Blackmagic Camera clips sometimes show up as plain Rec.709. Trust the real recording format from the metadata, not the label.
@@ -48,13 +48,24 @@ By script: `SetSetting("colorScienceMode", "davinciYRGB")`, `SetSetting("colorSp
 
 ## 2. Apply the grade
 
-Pick the file per clip: `gaku-water.drx` when most of the frame is ocean or water, `gaku-land.drx` for everything else. Using the land file on an ocean shot comes out far too bright and warm (27/255 off in testing), so choose per clip.
+The two files are the same tree. They differ only in node 01's starting values and the radial blur strength (0.20 in land, 0.31 in water). Pick per clip:
+
+- **`gaku-water.drx`:** open ocean or water is the subject and fills about half the frame or more, sky included.
+- **`gaku-land.drx`:** everything else, including coast shots where land, grass or rock is the subject.
+- **Not sure** (a coastline that is half and half): apply land, look at a still, then apply water and compare. Keep the one closer to the targets in section 3. Since only node 01 differs, either can be adjusted into the other.
+
+Using the land file on an open ocean shot comes out far too bright and warm (27/255 off in testing).
 
 **By script (fastest, exact):**
 
 ```lua
-item:GetNodeGraph():ApplyGradeFromDRX("/full/path/to/grades/gaku-land.drx", 0)
+local ok = item:GetNodeGraph():ApplyGradeFromDRX("/full/path/to/grades/gaku-land.drx", 0)
+local count = item:GetNodeGraph():GetNumNodes()   -- fetch the graph again, expect 10
 ```
+
+**Crash warning (tested):** never keep the node graph in a variable across the apply. `local g = item:GetNodeGraph(); g:ApplyGradeFromDRX(...); g:GetNumNodes()` crashes Resolve, because the apply replaces the graph and `g` is left pointing at the old one. Call `item:GetNodeGraph()` fresh every time, as above. Save the project before applying.
+
+Resolve's log shows "Failed to read image file ...drx" on each apply. That is harmless: the file has no thumbnail picture.
 
 On free Resolve, run this from a script started in Workspace > Scripts (external scripting is Studio only).
 
@@ -72,17 +83,39 @@ What the look should have:
 - Water that is clean teal-blue, with no cyan cast over the whole image.
 - Depth: rich shadows, not flat or milky.
 
-How to adjust, on node 01's Primaries:
-- **Exposure:** Offset, all three channels together. Across the 12 original clips it ranged from 0.02 to 0.09.
-- **Contrast and depth:** Gain, ranged from 1.02 to 1.14.
-- **Color cast:** nudge Offset per channel. The land file leans warm-green (R slightly above G, B lowest) to remove cyan. The water file keeps all three equal.
-- **Saturation:** 1.15 for water, 1.20 to 1.22 for land.
-- **Gamma:** about +0.05 on land, 0 on water.
+**What each file ships with on node 01**, in the values `SetCDL` takes:
 
-By script, `item:SetCDL({NodeIndex="1", Slope=..., Offset=..., Power=..., Saturation=...})` sets these. Apple Log is about 0.0855 per stop.
+| File | Slope | Offset (R G B) | Power | Saturation |
+|---|---|---|---|---|
+| `gaku-land.drx` | 1.06 | 0.0652 0.0622 0.0452 | 0.95 | 1.22 |
+| `gaku-water.drx` | 1.00 | 0.0513 0.0513 0.0513 | 1.00 | 1.15 |
+
+**How to adjust:**
+- **Exposure:** add or subtract the same amount on all three Offset channels. **0.0855 of Offset is one stop.** Across the 12 original clips, Offset ended between 0.02 and 0.10.
+- **Contrast and depth:** Slope. 1.00 on water, 1.03 to 1.10 on land.
+- **Color cast:** change Offset per channel. The land file leans warm-green (R a little above G, B lowest) to remove cyan. The water file keeps all three equal.
+- **Saturation:** 1.15 on water, 1.20 to 1.22 on land.
+- **Power:** 0.95 on land, 1.00 on water. One dark, tree-covered clip used 0.88.
+
+**Targets, measured on the 12 finished clips** (luma on a 0 to 1 scale, from an exported still):
+- Highlights (90th percentile): **0.70 to 0.83** on most clips. As low as 0.60 when the frame is mostly deep water.
+- Midpoint (median): **0.35 to 0.55** in daylight. Darker only when the scene itself is dark (shade, trees).
+- If a clip is already inside these, leave node 01 as shipped. Do not adjust for the sake of adjusting.
+
+**By script:**
+
+```lua
+item:SetCDL({NodeIndex="1", Slope="1.06 1.06 1.06", Offset="0.0652 0.0622 0.0452", Power="0.95 0.95 0.95", Saturation="1.22"})
+```
+
+`SetCDL` replaces all four values at once and there is no way to read them back, so always pass all four, starting from the table above. Values are strings.
+
+To check a clip, move the playhead to its middle, wait a moment, then call `project:ExportCurrentFrameAsStill(path)` twice and use the second file. The first export after a change can be stale.
+
+In the Primaries panel these appear differently: Resolve shows Gain = Slope / (1 - Offset), its own Offset = Offset / (Slope + Offset), and Gamma = 1 / Power - 1. So the land file reads as Gain about 1.13, Gamma +0.05.
 
 The two allowed exceptions:
-- **Radial blur (node 09):** 0.20 is the default. A few clips used 0.31. Lower it if the edges look smeared.
+- **Radial blur (node 09):** 0.20 in the land file, 0.31 in the water file. Lower it if the edges look smeared. This and node 04 can only be changed in the UI, not by script. A script-only agent leaves them as shipped and tells the user.
 - **A clip that is neither land nor water** (city, night, indoor, people): start from the land file and adjust node 01. If a color looks wrong, fix it in node 04 (ColorSlice) for that clip only.
 
 What to avoid (each was tried and rejected):
