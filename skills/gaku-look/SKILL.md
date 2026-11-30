@@ -50,9 +50,9 @@ By script: `SetSetting("colorScienceMode", "davinciYRGB")`, `SetSetting("colorSp
 
 The two files are the same tree. They differ only in node 01's starting values and the radial blur strength (0.20 in land, 0.31 in water). Pick per clip:
 
-- **`gaku-water.drx`:** open ocean or water is the subject and fills about half the frame or more, sky included.
-- **`gaku-land.drx`:** everything else, including coast shots where land, grass or rock is the subject.
-- **Not sure** (a coastline that is half and half): apply land, look at a still, then apply water and compare. Keep the one closer to the targets in section 3. Since only node 01 differs, either can be adjusted into the other.
+- **`gaku-water.drx`:** clean open ocean or water fills about half the frame or more. This holds even when land, grass or a building sits in front of it as the subject. Example: a lighthouse on a grassy rock with open ocean behind it is a water clip.
+- **`gaku-land.drx`:** everything else: land, roads, trees, beaches with surf, and shots where the water is mostly sun glare instead of clean blue.
+- **Not sure:** apply both and compare stills. Pick by the color of the water, not by brightness: the right file gives clean teal-blue water with no green cast. The water file will look darker, and that is correct for it. Since only node 01 differs, either can be adjusted afterwards.
 
 Using the land file on an open ocean shot comes out far too bright and warm (27/255 off in testing).
 
@@ -100,7 +100,11 @@ What the look should have:
 **Targets, measured on the 12 finished clips** (luma on a 0 to 1 scale, from an exported still):
 - Highlights (90th percentile): **0.70 to 0.83** on most clips. As low as 0.60 when the frame is mostly deep water.
 - Midpoint (median): **0.35 to 0.55** in daylight. Darker only when the scene itself is dark (shade, trees).
-- If a clip is already inside these, leave node 01 as shipped. Do not adjust for the sake of adjusting.
+- Luma means Rec.709 weights (0.2126 R + 0.7152 G + 0.0722 B) on the still's display values, over the whole frame.
+- **Highlights decide.** Get the 90th percentile into range first. Do not chase the median: when the two conflict, leave the median where it lands.
+- Sun glare on water clips to white under this grade (3 to 6% of the frame). That is expected. Do not darken a clip to rescue it.
+- If a clip is inside the highlight range, or within 0.02 of it, leave node 01 as shipped. Do not adjust for the sake of adjusting.
+- Slope pivots at zero, so raising it brightens the whole picture. When you add Slope for depth, lower Offset by about half the Slope increase to hold the exposure.
 
 **By script:**
 
