@@ -8,6 +8,7 @@ Agent skills I wrote for Claude Code. Each one records every correction I had to
 | [svg-vector](skills/svg-vector) | SVG Vector: draws any object as a Linear-style isometric line figure in plain SVG, with one hover gesture each. |
 | [grid](skills/grid) | Lays out a page on the Stripe and Mintlify grid: two rails, calm gutters, one line weight. |
 | [silk](skills/silk) | Silk: builds Stripe's folded hero wave in Three.js, with five tuned presets. |
+| [gaku-look](skills/gaku-look) | Gaku look: grades iPhone Apple Log footage in DaVinci Resolve with Gaku Lange's cinematic look, node by node. From [agentic-color-grading](https://github.com/Rahuchpred/agentic-color-grading). |
 
 ## Install
 
